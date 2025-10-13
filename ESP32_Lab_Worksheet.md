@@ -390,25 +390,38 @@ Memory analysis complete!
 
 | Memory Section | Variable/Function | Address (ที่แสดงออกมา) | Memory Type |
 |----------------|-------------------|----------------------|-------------|
-| Stack | stack_var | 0x_______ | SRAM |
-| Global SRAM | sram_buffer | 0x_______ | SRAM |
-| Flash | flash_string | 0x_______ | Flash |
-| Heap | heap_ptr | 0x_______ | SRAM |
+| Stack | stack_var | 0x3ffb4550 | SRAM |
+| Global SRAM | sram_buffer | 0x3ffb16bc | SRAM |
+| Flash | flash_string | 0x3f407dcc | Flash |
+| Heap | heap_ptr | 0x3ffb526c | SRAM |
 
 **Table 2.2: Memory Usage Summary**
 
 | Memory Type | Free Size (bytes) | Total Size (bytes) |
 |-------------|-------------------|--------------------|
-| Internal SRAM | _________ | 520,192 |
-| Flash Memory | _________ | varies |
-| DMA Memory | _________ | varies |
+| Internal SRAM | 303088 | 520,192 |
+| Flash Memory | 303088 | varies |
+| DMA Memory | 172032 | varies |
 
 ### คำถามวิเคราะห์ (ง่าย)
 
 1. **Memory Types**: SRAM และ Flash Memory ใช้เก็บข้อมูลประเภทไหน?
+SRAM (Internal SRAM): หน่วยความจำอ่าน/เขียนเร็วสำหรับรันไทม์ → ตัวแปรบน stack, heap, global/static ( .data/.bss ), บัฟเฟอร์, และหน่วยความจำที่ต้อง DMA-capable
+Flash Memory: หน่วยความจำถาวร (ไม่หายเมื่อปิดเครื่อง) → เก็บ โค้ดโปรแกรม, ข้อมูลคงที่/สตริงแบบ read-only (เช่น const, PROGMEM) และพาร์ทิชันไฟล์ระบบ/เฟิร์มแวร์
 2. **Address Ranges**: ตัวแปรแต่ละประเภทอยู่ใน address range ไหน?
+จากค่า address ที่คุณให้มา (ESP32 รุ่นคลาสสิก):
+0x3FFBxxxx → Internal DRAM/SRAM
+stack_var = 0x3FFB4550 → Stack (SRAM)
+sram_buffer = 0x3FFB16BC → Global/Static (SRAM)
+heap_ptr = 0x3FFB526C → Heap (SRAM)
+ช่วงโดยทั่วไปของ DRAM ที่เห็นบ่อย: 0x3FFB0000 – 0x3FFFFFFF
+0x3F40xxxx → Flash-mapped DROM (read-only data ในแฟลช)
+flash_string = 0x3F407DCC อยู่ในช่วง 0x3F400000 – 0x3F7FFFFF
+(เกร็ดเสริมที่พบบ่อย) โค้ดที่วิ่งจากแฟลชมักแมปเป็น IROM แถว ๆ 0x400D0000 และโค้ด/ไอเอสอาร์ที่ต้องเร็วมากจะอยู่ใน IRAM แถว ๆ 0x40080000 (แต่ไม่ได้อยู่ในตารางนี้)
 3. **Memory Usage**: ESP32 มี memory ทั้งหมดเท่าไร และใช้ไปเท่าไร?
-
+Internal SRAM (รวม): 520,192 ไบต์
+Free (SRAM ว่าง): 303,088 ไบต์
+Used (SRAM ใช้ไป): 520,192 − 303,088 = 217,104 ไบต์
 ---
 
 ## 🔬 การทดลองที่ 3: การศึกษา Cache Performance
