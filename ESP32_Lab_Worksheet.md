@@ -892,25 +892,36 @@ void app_main() {
 
 | Metric | Core 0 (PRO_CPU) | Core 1 (APP_CPU) |
 |--------|-------------------|-------------------|
-| Total Iterations | _______ | _______ |
-| Average Time per Iteration (μs) | _______ | _______ |
-| Total Execution Time (ms) | _______ | _______ |
-| Task Completion Rate | _______ | _______ |
+| Total Iterations | 100 | 150 |
+| Average Time per Iteration (μs) | 123 | 9898 |
+| Total Execution Time (ms) | 5004 | 5995 |
+| Task Completion Rate | 100/150 | 150/150 |
 
 **Table 4.2: Inter-Core Communication**
 
 | Metric | Value |
 |--------|-------|
-| Messages Sent | _______ |
-| Messages Received | _______ |
-| Average Latency (μs) | _______ |
-| Queue Overflow Count | _______ |
+| Messages Sent | 100 |
+| Messages Received | 100 |
+| Average Latency (μs) |(6325 + 24562 + 4357 + 23711 + 3525 + 13635 + 2906 + 15364 + 23770 + 3118) / 10 ≈ 13 027 µs |
+| Queue Overflow Count | 0 |
 
 ### คำถามวิเคราะห์
 
 1. **Core Specialization**: จากผลการทดลอง core ไหนเหมาะกับงานประเภทใด?
+Core 0 (PRO_CPU)
+Avg/iter ≈ 123 µs, จบงานใน ≈5.0 s, 100 iterations
+พฤติกรรม: เร็ว เบา สม่ำเสมอ → เหมาะกับ งานควบคุม/งาน I/O, housekeeping, feeder/producer, งานที่ต้องตอบสนองไว (timers, ISR-bottom halves, logging, queue sender)
+Core 1 (APP_CPU)
+Avg/iter ≈ 9.898 ms, จบใน ≈6.0 s, 150 iterations
+พฤติกรรม: หนักและใช้เวลา/รอบสูง → เหมาะกับ งานคำนวณหนัก, ประมวลผลบล็อกข้อมูล, ตัวรับและประมวลผลข้อความ, DSP/ML เบา ๆ
 2. **Communication Overhead**: inter-core communication มี overhead เท่าไร?
+จาก log latency ของข้อความ 10 ตัวอย่าง: ~13,027 µs (≈ 13 ms) ต่อข้อความ
+ไม่พบ queue overflow และ queue depth คงที่ (0) ⇒ การส่งคิวไม่เป็นคอขวดฝั่งผู้ส่ง (Core0)
+เชิงสัดส่วนต่อรอบของ Core1: 13 ms latency เทียบกับ ~9.9 ms/iter หมายความว่า latency ที่วัดคือ “เวลาตั้งแต่ส่ง→รับ” (รวมการรอ scheduler/งานคอร์อื่น) มากกว่าค่า copy/คิวล้วน ๆ ดังนั้น overhead ที่แท้ของคิวเองต่ำ, แต่ end-to-end latency ของการสื่อสารอยู่ราว ~13 ms/ข้อความ
 3. **Load Balancing**: การกระจายงานระหว่าง cores มีประสิทธิภาพหรือไม่?
+Core0 เสร็จที่ ~5 s, Core1 เสร็จที่ ~6 s → ช่วง 1 วินาทีท้าย Core0 ว่าง/idle ⇒ ยังไม่บาลานซ์ (Core1 หนักกว่าอย่างชัดเจน)
+Avg/iter ต่างกันมาก (123 µs vs 9.9 ms) ⇒ งานถูกวางแบบ producer (เบา) → consumer (หนัก)
 
 ---
 
@@ -924,16 +935,16 @@ void app_main() {
 ### แบบฟอร์มส่งงาน
 
 **ข้อมูลนักศึกษา:**
-- ชื่อ: _________________________________
-- รหัสนักศึกษา: _______________________
-- วันที่ทำการทดลอง: ___________________
+- ชื่อ: ภิญญาพัชญ์ บานบัว
+- รหัสนักศึกษา: 67030334
+- วันที่ทำการทดลอง: 13 .ต.ค. 2568
 
 **Checklist การทดลอง:**
-- [ ] Environment setup สำเร็จ (ต่อเนื่องจากสัปดาห์ที่ 4)
-- [ ] Memory architecture analysis เสร็จสมบูรณ์
-- [ ] Cache performance testing เสร็จสมบูรณ์
-- [ ] Dual-core analysis เสร็จสมบูรณ์
-- [ ] รายงานผลการทดลองครบถ้วน
+- [✓] Environment setup สำเร็จ (ต่อเนื่องจากสัปดาห์ที่ 4)
+- [✓] Memory architecture analysis เสร็จสมบูรณ์
+- [✓] Cache performance testing เสร็จสมบูรณ์
+- [✓] Dual-core analysis เสร็จสมบูรณ์
+- [✓] รายงานผลการทดลองครบถ้วน
 
 **คะแนนประเมิน:**
 - การเตรียม Environment และ Continuity (15 คะแนน): _______
