@@ -184,12 +184,13 @@ ESP32-Architecture-Lab/          # โฟลเดอร์หลักของ
 4. **Architecture Focus**: การศึกษา ESP32 architecture แตกต่างจากการทำ arithmetic ใน Lab4 อย่างไร?
 
 ### ผลลัพธ์ที่คาดหวัง
-- [ ] สร้างโฟลเดอร์ ESP32-Architecture-Lab เรียบร้อย
-- [ ] คัดลอกหรือสร้าง docker-compose.yml ได้สำเร็จ
-- [ ] รัน Docker container ได้ปกติ (เหมือน Lab4)
-- [ ] เข้า container และใช้ ESP-IDF ได้ (คุ้นเคยจาก Lab4)
-- [ ] ติดตั้งเครื่องมือเพิ่มเติม (tree, htop) สำเร็จ
-- [ ] สร้าง directories สำหรับการทดลอง architecture เรียบร้อย
+- [✓] สร้างโฟลเดอร์ ESP32-Architecture-Lab เรียบร้อย
+- [✓] คัดลอกหรือสร้าง docker-compose.yml ได้สำเร็จ
+- [✓] รัน Docker container ได้ปกติ (เหมือน Lab4)
+- [✓] เข้า container และใช้ ESP-IDF ได้ (คุ้นเคยจาก Lab4)
+- [✓] ติดตั้งเครื่องมือเพิ่มเติม (tree, htop) สำเร็จ
+- [
+- [✓] สร้าง directories สำหรับการทดลอง architecture เรียบร้อย
 
 ### 🤖 ข้อดีของการใช้เครื่องมือที่คุ้นเคย
 
@@ -609,27 +610,63 @@ void app_main() {
 
 | Test Type | Memory Type | Time (μs) | Ratio vs Sequential |
 |-----------|-------------|-----------|-------------------|
-| Sequential | Internal SRAM | _______ | 1.00x |
-| Random | Internal SRAM | _______ | ____x |
-| Sequential | External Memory | _______ | ____x |
-| Random | External Memory | _______ | ____x |
+| Sequential | Internal SRAM | 4638 | 1.00x |
+| Random | Internal SRAM | 5966 | 1.29x |
+| Sequential | External Memory | 4728 | 1.02x |
+| Random | External Memory | 6719 | 1.42x |
 
 **Table 3.2: Stride Access Performance**
 
 | Stride Size | Time (μs) | Ratio vs Stride 1 |
 |-------------|-----------|------------------|
-| 1 | _______ | 1.00x |
-| 2 | _______ | ____x |
-| 4 | _______ | ____x |
-| 8 | _______ | ____x |
-| 16 | _______ | ____x |
+| 1 | 7177 | 1.00x |
+| 2 | 2658 | 0.37x |
+| 4 | 1810 | 0.25x |
+| 8 | 709 | 0.10x |
+| 16 | 301 | 0.04x |
 
 ### คำถามวิเคราะห์
 
 1. **Cache Efficiency**: ทำไม sequential access เร็วกว่า random access?
-2. **Memory Hierarchy**: ความแตกต่างระหว่าง internal SRAM และ external memory คืออะไร?
+   เหตุผล:
+การเข้าถึงหน่วยความจำแบบ sequential หมายถึงการอ่านข้อมูลที่อยู่ติด ๆ กันในหน่วยความจำ เช่น array[i], array[i+1], array[i+2] ...
+Cache ของ CPU จะดึงข้อมูลจากหน่วยความจำมาเก็บทีละ "บล็อก (cache line)" ซึ่งมีขนาดหลายไบต์ (เช่น 32 หรือ 64 ไบต์)
+ดังนั้นเมื่อโปรแกรมอ่านแบบต่อเนื่อง ข้อมูลถัดไปมักจะอยู่ใน cache แล้ว → ทำให้ไม่ต้องรอโหลดจากหน่วยความจำหลักอีก
+ในทางกลับกัน
+การเข้าถึงแบบ random access จะกระโดดไปอ่านข้อมูลที่อยู่กระจัดกระจาย (ไม่อยู่ใน cache line เดียวกัน)
+ส่งผลให้ต้องโหลดข้อมูลจากหน่วยความจำหลักใหม่บ่อย ๆ (cache miss มากขึ้น) → ช้ากว่า
+✅ จากผลทดลอง:
+SRAM Sequential = 4638 µs
+SRAM Random = 5966 µs
+→ Random ช้ากว่า ~1.29 เท่า
+สะท้อนให้เห็นถึงผลของ cache locality โดยตรง
+2. **Memory Hierarchy**: ความแตกต่างระหว่าง internal SRAM และ external memory คืออะไร
+Internal SRAM (on-chip):
+อยู่ภายในชิปไมโครคอนโทรลเลอร์ (ESP32)
+เข้าถึงได้รวดเร็วมาก เพราะต่อกับ CPU โดยตรงผ่านบัสภายใน
+ใช้สำหรับ stack, heap, ตัวแปร global ที่ต้องเข้าถึงบ่อย
+External Memory (เช่น PSRAM):
+เป็นหน่วยความจำภายนอก (off-chip)
+ความจุเยอะกว่า แต่การเข้าถึงผ่านบัสภายนอก → มี latency สูงกว่า
+มักใช้เก็บ buffer หรือข้อมูลขนาดใหญ่ที่ไม่ต้องเข้าถึงถี่มาก
+✅ จากผลทดลอง:
+External Sequential = 4728 µs, Internal Sequential = 4638 µs
+→ External ช้ากว่าเล็กน้อย (1.02x)
+แสดงว่า PSRAM มี latency สูงกว่าแต่ throughput ใกล้เคียง
 3. **Stride Patterns**: stride size ส่งผลต่อ performance อย่างไร?
-
+   Stride คือ “ระยะห่างของตำแหน่งข้อมูลที่อ่านแต่ละครั้ง” เช่น
+Stride = 1 → อ่านทุกช่อง
+Stride = 2 → อ่านทุกช่องเว้นหนึ่ง
+Stride = 4 → อ่านทุก 4 ช่อง
+Stride = 16 → อ่านห่างกันมาก
+ผลที่เกิดขึ้น:
+เมื่อ stride ใหญ่ขึ้น → โปรแกรม “ข้ามข้อมูลมากขึ้น” ทำให้ cache ไม่ต้องโหลดทุกบล็อก
+ส่งผลให้จำนวนการเข้าถึงหน่วยความจำจริง (memory access) ลดลงมาก → เวลาเฉลี่ยต่อการเข้าถึงลดลง
+แต่ในบางกรณี stride ใหญ่เกินไปอาจทำให้ประสิทธิภาพ cache ลดลงถ้าข้ามมากเกินไป (แต่ในงานนี้เป็นกรณีดี)
+✅ จากผลทดลอง:
+Stride 1 = 7177 µs
+Stride 16 = 301 µs (เร็วขึ้น ~25 เท่า)
+→ ยืนยันว่า stride ใหญ่ขึ้นทำให้ performance ดีขึ้นอย่างชัดเจน
 ---
 
 ## 🔬 การทดลองที่ 4: การศึกษา Dual-Core Architecture
